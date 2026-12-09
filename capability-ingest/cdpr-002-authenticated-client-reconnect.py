@@ -159,11 +159,11 @@ def orchestrate():
     with tempfile.TemporaryDirectory(prefix="cdpr-002-") as directory:
         ledger = Path(directory) / "effect-CDPR-002.json"
         command = [sys.executable, str(Path(__file__).resolve())]
-        first = subprocess.run(command + ["--before", str(ledger)], capture_output=True, text=True)
+        first = subprocess.run(command + ["--before", str(ledger)], capture_output=True, text=True, timeout=120)
         assert first.returncode == 73, ("disconnect phase failed", first.returncode, first.stderr[-700:])
         first_receipt = json.loads(first.stdout)
         assert first_receipt["socket_closed_after_in_flight_request"] is True
-        second = subprocess.run(command + ["--after", str(ledger)], capture_output=True, text=True)
+        second = subprocess.run(command + ["--after", str(ledger)], capture_output=True, text=True, timeout=120)
         assert second.returncode == 0, ("reconnect phase failed", second.returncode, second.stderr[-700:])
         second_receipt = json.loads(second.stdout)
         assert first_receipt["pid"] != second_receipt["pid"], "client process reused"

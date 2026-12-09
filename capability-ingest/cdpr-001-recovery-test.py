@@ -100,19 +100,19 @@ def main():
         path.write_bytes(source.read_bytes())
         runner = str(Path(__file__).resolve())
         cmd = [sys.executable, runner]
-        crashed = subprocess.run(cmd + ['--worker', str(path), digest], capture_output=True, text=True)
+        crashed = subprocess.run(cmd + ['--worker', str(path), digest], capture_output=True, text=True, timeout=120)
         assert crashed.returncode == 77, f'worker did not die as intended: {crashed.stderr}'
         stopped = load(path)
         validate(stopped, digest)
         assert stopped['revision'] == 2 and stopped['status'] == 'WORKER_INTERRUPTED'
-        resumed = subprocess.run(cmd + ['--resume', str(path), digest], capture_output=True, text=True)
+        resumed = subprocess.run(cmd + ['--resume', str(path), digest], capture_output=True, text=True, timeout=120)
         assert resumed.returncode == 0, resumed.stderr
         recovered = load(path)
         validate(recovered, digest)
         assert recovered['revision'] == 3 and recovered['status'] == 'WAITING_HUMAN_REVIEW'
         assert recovered['authority'] == initial['authority']
         snapshot = path.read_bytes()
-        replay = subprocess.run(cmd + ['--resume', str(path), digest], capture_output=True, text=True)
+        replay = subprocess.run(cmd + ['--resume', str(path), digest], capture_output=True, text=True, timeout=120)
         assert replay.returncode == 0 and path.read_bytes() == snapshot, 'retry was not idempotent'
         try:
             atomic_write(path, recovered, expected_revision=2)
@@ -125,7 +125,7 @@ def main():
         altered['authority'] = {**recovered['authority'], 'release_decision': 'AGENT_ONLY'}
         tamper_path = Path(directory) / 'tampered.json'
         tamper_path.write_bytes(canonical(altered))
-        tampered = subprocess.run(cmd + ['--resume', str(tamper_path), digest], capture_output=True, text=True)
+        tampered = subprocess.run(cmd + ['--resume', str(tamper_path), digest], capture_output=True, text=True, timeout=120)
         assert tampered.returncode != 0 and 'AssertionError' in tampered.stderr, 'authority tamper accepted'
         for action in ('merge', 'deploy'):
             try:
