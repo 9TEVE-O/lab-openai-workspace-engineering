@@ -10,9 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from import_codex_skill_bridge import EXPECTED, ImportErrorSafe, import_bridge
 
 
-def make_zip(target, missing=None, malicious=None, body_metadata=False, executable=False):
+def make_zip(target, missing=None, malicious=None, body_metadata=False, executable=False, names=EXPECTED):
     with ZipFile(target, 'w') as z:
-        for name in sorted(EXPECTED):
+        for name in sorted(names):
             if name == missing:
                 continue
             data = f'---\nname: {name}\ndescription: "Use for {name}."\n---\n\nInstructions\n'
@@ -107,6 +107,60 @@ class ImporterTests(unittest.TestCase):
         helper.chmod(0o644)
         with self.assertRaisesRegex(ImportErrorSafe, 'executable permissions differ'):
             import_bridge(self.archive, self.root, 'verify')
+
+
+    def test_eight_skill_package_installs_and_verifies(self):
+        names = EXPECTED | {'depth-before-expansion', 'make-it-a-skill'}
+        make_zip(self.archive, names=names, executable=True)
+        dry = import_bridge(self.archive, self.root, 'dry-run')
+        self.assertEqual(set(dry['skills']), names)
+        self.assertFalse((self.root / '.agents').exists())
+        install = import_bridge(self.archive, self.root, 'install')
+        self.assertEqual(set(install['skills']), names)
+        self.assertTrue(install['all_six_present'])
+        self.assertTrue(install['all_skills_present'])
+        self.assertEqual(install['skill_count'], 8)
+        self.assertEqual(len(list((self.root / '.agents' / 'skills').glob('*/SKILL.md'))), 8)
+        verify = import_bridge(self.archive, self.root, 'verify')
+        self.assertTrue(all(v == 'unchanged' for v in verify['skills'].values()))
+        repeated = import_bridge(self.archive, self.root, 'install')
+        self.assertTrue(all(v == 'unchanged' for v in repeated['skills'].values()))
+
+    def test_extend_legacy_install_without_overwriting(self):
+        import_bridge(self.archive, self.root, 'install')
+        existing = self.root / '.agents' / 'skills' / 'engineering-closure' / 'SKILL.md'
+        before = existing.read_bytes(), existing.stat().st_mtime_ns
+        extras = {'depth-before-expansion', 'make-it-a-skill'}
+        make_zip(self.archive, names=EXPECTED | extras)
+        result = import_bridge(self.archive, self.root, 'install')
+        self.assertEqual({k for k, v in result['skills'].items() if v == 'install'}, extras)
+        self.assertEqual((existing.read_bytes(), existing.stat().st_mtime_ns), before)
+        self.assertTrue(import_bridge(self.archive, self.root, 'verify')['all_skills_present'])
+
+    def test_partial_eight_skill_bundle_rejected(self):
+        make_zip(self.archive, names=EXPECTED | {'depth-before-expansion'})
+        with self.assertRaises(ImportErrorSafe):
+            import_bridge(self.archive, self.root, 'install')
+        self.assertFalse((self.root / '.agents').exists())
+
+    def test_unknown_skill_in_current_bundle_rejected(self):
+        make_zip(self.archive, names=EXPECTED | {
+            'depth-before-expansion', 'make-it-a-skill', 'unexpected-skill'})
+        with self.assertRaisesRegex(ImportErrorSafe, 'Unexpected skill'):
+            import_bridge(self.archive, self.root, 'install')
+        self.assertFalse((self.root / '.agents').exists())
+
+    def test_conflicting_legacy_install_blocks_extension(self):
+        import_bridge(self.archive, self.root, 'install')
+        existing = self.root / '.agents' / 'skills' / 'engineering-closure' / 'SKILL.md'
+        existing.write_text('modified locally')
+        extras = {'depth-before-expansion', 'make-it-a-skill'}
+        make_zip(self.archive, names=EXPECTED | extras)
+        with self.assertRaisesRegex(ImportErrorSafe, 'refusing overwrite'):
+            import_bridge(self.archive, self.root, 'install')
+        self.assertEqual(existing.read_text(), 'modified locally')
+        self.assertTrue(all(not (self.root / '.agents' / 'skills' / x).exists()
+                            for x in extras))
 
 
 if __name__ == '__main__':

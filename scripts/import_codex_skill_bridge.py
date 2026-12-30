@@ -26,6 +26,10 @@ EXPECTED = frozenset({
     "vendor-tool-triage",
     "verified-deliverable",
 })
+# Retain the original six-skill inventory for existing callers and archives.
+# Only the two known release inventories are accepted, never arbitrary subsets.
+CURRENT_EXPECTED = EXPECTED | {"depth-before-expansion", "make-it-a-skill"}
+SUPPORTED_INVENTORIES = (EXPECTED, CURRENT_EXPECTED)
 MAX_FILE_BYTES = 1_048_576
 MAX_TOTAL_BYTES = 12_000_000
 
@@ -66,7 +70,7 @@ def _load_archive(path):
                 idx = parts.index("skills") if "skills" in parts else -1
                 if idx < 0 or len(parts) < idx + 3:
                     continue
-                if parts[idx + 1] not in EXPECTED:
+                if parts[idx + 1] not in CURRENT_EXPECTED:
                     raise ImportErrorSafe("Unexpected skill in archive")
                 if idx > 1:
                     raise ImportErrorSafe("Unsupported archive nesting")
@@ -80,9 +84,9 @@ def _load_archive(path):
         raise ImportErrorSafe(f"Could not read archive: {exc}") from exc
 
     present = {p.parts[0] for p in contents}
-    if present != EXPECTED:
-        raise ImportErrorSafe(f"Skill mismatch: expected {sorted(EXPECTED)}, found {sorted(present)}")
-    for name in EXPECTED:
+    if present not in SUPPORTED_INVENTORIES:
+        raise ImportErrorSafe(f"Skill mismatch: expected a complete six- or eight-skill bundle, found {sorted(present)}")
+    for name in sorted(present):
         manifest = PurePosixPath(name, "SKILL.md")
         try:
             text = contents[manifest].decode("utf-8")
@@ -112,7 +116,7 @@ def _check_destination(root, contents, exec_bits):
         if component.is_symlink() or (component.exists() and not component.is_dir()):
             raise ImportErrorSafe("Destination path is not a safe directory")
     decisions = {}
-    for name in sorted(EXPECTED):
+    for name in sorted({p.parts[0] for p in contents}):
         folder = dest / name
         if folder.is_symlink():
             raise ImportErrorSafe(f"Existing skill is a symlink: {name}")
@@ -159,7 +163,7 @@ def import_bridge(archive_path, root, mode):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(blob)
                 target.chmod(0o644 | exec_bits[rel])
-            for name in sorted(EXPECTED):
+            for name in sorted(plan):
                 if plan[name] == "install":
                     if (dest / name).exists() or (dest / name).is_symlink():
                         raise ImportErrorSafe(f"Destination appeared during install: {name}")
@@ -174,7 +178,10 @@ def import_bridge(archive_path, root, mode):
         "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
         "destination": str(dest),
         "skills": plan,
+        # Keep the legacy field for consumers of the original importer.
         "all_six_present": mode != "dry-run",
+        "all_skills_present": mode != "dry-run",
+        "skill_count": len(plan),
         "note": "Files only. Host auto-discovery and execution are not verified by this command.",
     }
 
