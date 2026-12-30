@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1",
+  "github_run_id": "52709010685",
+  "github_run_attempt": "1",
+  "source_head_sha": "e91937637a82180689f6b45fc43b3c1a3d72f06c",
+  "pull_request_number": "74",
+  "prompt_vault_job_result": "success",
+  "model_matrix_result": "success",
+  "files": [
+    {
+      "path": "collected/model-qwen2-5-0-5b-instruct-q4-k-m/qwen-qwen2-5-0-5b-instruct-gguf-q4-k-m.json",
+      "size_bytes": 64958,
+      "sha256": "d85333a25fd29f045ee27047480efe28fdc4e899406714fc6d7905bdf34db727"
+    },
+    {
+      "path": "collected/model-qwen2-5-0-5b-instruct-q4-k-m/qwen-qwen2-5-0-5b-instruct-gguf-q4-k-m.md",
+      "size_bytes": 61636,
+      "sha256": "109f9f461eb125969d9b994406a819834423fc5a3d2f45ecb6a9654152e870a4"
+    },
+    {
+      "path": "collected/model-smollm2-1-7b-instruct-q4-k-m/bartowski-smollm2-1-7b-instruct-gguf-q4-k-m.json",
+      "size_bytes": 50929,
+      "sha256": "7f72aaeb13d4e613c3ff85e19ec6fdfbf336e01c84e6f4e3a43c3f75d427c933"
+    },
+    {
+      "path": "collected/model-smollm2-1-7b-instruct-q4-k-m/bartowski-smollm2-1-7b-instruct-gguf-q4-k-m.md",
+      "size_bytes": 47708,
+      "sha256": "d571eafb9fe70e8ea00bd1677748c66bd33c8ec4586a57e5985f2b552bcd49eb"
+    },
+    {
+      "path": "collected/prompt-vault-import/01-before-import.png",
+      "size_bytes": 911901,
+      "sha256": "9dcb0167312109094ce47740bd56674046f6c3c0c3602504de45a31a42e2a74f"
+    },
+    {
+      "path": "collected/prompt-vault-import/02-after-import.png",
+      "size_bytes": 941090,
+      "sha256": "3b770a7d08a8828264f169ac309ba5b4323eeb10b29a51739ac16ffb231865f3"
+    },
+    {
+      "path": "collected/prompt-vault-import/prompt-vault-import-report.json",
+      "size_bytes": 11039,
+      "sha256": "a7b936db8e68763075b2e3134e2eac635e33fac6e63e935083cc22e33e01efa2"
+    }
+  ]
+}
